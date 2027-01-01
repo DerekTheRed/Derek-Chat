@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+websockets
+cryptography
+argon2-cffi
+pillow

@@ -1,0 +1,27 @@
+# Your keys, accounts and the server's database. These must never be uploaded
+data/
+firebase.json
+google-services.json
+
+# Things that get made again
+__pycache__/
+/android/.gradle/
+/android/.idea/
+/android/build/
+/android/app/build/
+/android/app/shared/
+/android/local.properties
+/android/DerekChat.apk
+
+*.jks
+*.db
+*.db-*
+*.log
+.env
+keys.json
+*firebase-adminsdk*.json
+/.github/
+venv/
+.venv/
+*.zip
+*.apk

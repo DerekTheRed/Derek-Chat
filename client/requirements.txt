@@ -1,0 +1,6 @@
+PySide6>=6.9  # older ones can't draw the emoji font on Windows
+cryptography
+# These are optional
+pygments  # colors for more kinds of code
+av  # better sound in calls on Windows and Mac
+imageio-ffmpeg  # better screen sharing, if you don't have ffmpeg
