@@ -24,7 +24,10 @@ class MessagesPart:
     def show_messages(self, messages):
         bar = self.scroll.verticalScrollBar()
         if self.shown:
-            self.remove_deleted({message["id"] for message in messages})
+            kept = {message["id"] for message in messages if not message.get("typing")}
+            if kept <= {message["id"] for message in self.shown}:
+                kept = {message["id"] for message in messages}
+            self.remove_deleted(kept)  # with something new, whoever is typing goes back under it
         same = self.shown and (
             [(m["id"], m["locked"], bool(m["image"]), bool(m["file"])) for m in messages[:len(self.shown)]]
             == [(m["id"], m["locked"], bool(m["image"]), bool(m["file"])) for m in self.shown])
@@ -92,7 +95,7 @@ class MessagesPart:
         """The small picture of whoever sent a message in a group."""
         person = message["sender_id"]
         version = backend.person_picture(person)[0]
-        if self.faces.get(person, (None,))[0] != version:
+        if person not in self.faces or self.faces[person][0] != version:
             picture = avatar(message["sender"], person).pixmap(QSize(FACE, FACE), self.devicePixelRatioF())
             self.faces[person] = version, picture
         return self.faces[person][1]
@@ -119,8 +122,8 @@ class MessagesPart:
         in_a_row = False
         for i, (message, (bubble, stamp)) in enumerate(zip(messages, self.bubbles)):
             after = messages[i + 1] if i + 1 < len(messages) else None
-            run = (after is not None and (after["mine"], after["sender"], after["event"])
-                       == (message["mine"], message["sender"], message["event"])
+            run = (after is not None and (after["mine"], after["sender"], after["event"], after.get("typing"))
+                       == (message["mine"], message["sender"], message["event"], message.get("typing"))
                        and (datetime.fromisoformat(after["at"]) - datetime.fromisoformat(message["at"])
                             ).total_seconds() < GROUP_SECONDS)
             stamp.setHidden(message["event"] or (run and not message["edited"]))
@@ -225,7 +228,7 @@ class MessagesPart:
             return
         text = message["text"]
         if isinstance(bubble, TextBubble):
-            bubble.setStyleSheet(f"color: {MUTED};" if message["locked"] else "")
+            bubble.setStyleSheet(f"color: {MUTED};" if message["locked"] and not message.get("typing") else "")
             bubble.show_text(text)
             return
         bubble.setText(text)  # a line about something that happened
@@ -236,6 +239,30 @@ class MessagesPart:
         wrapped = bubble.fontMetrics().boundingRect(
             0, 0, bubble.width() - padding - border, 100000, Qt.TextWordWrap, text)
         bubble.setFixedHeight(wrapped.height() + 7 * 2 + border)
+
+    def show_typing(self):
+        """Adds or removes the messages for people who are typing, without asking the server for anything."""
+        item = self.contacts.currentItem()
+        if item and self.shown is not None:
+            messages = [message for message in self.shown if not message.get("typing")]
+            messages += backend.typing_messages(item.text(), messages)
+            if messages != self.shown:
+                self.show_messages(messages)
+        if backend.TYPING:
+            self.typing_timer.start(500)
+        else:
+            self.typing_timer.stop()
+
+    def typed(self):
+        """Something in the message box changed."""
+        item = self.contacts.currentItem()
+        writing = item and not self.editing and self.input.hasFocus() and self.input.text().strip()
+        self.tell_typing(backend.CHAT_IDS.get(item.text()) if writing else None)
+
+    def tell_typing(self, chat_id):
+        if getattr(self, "live", None):
+            for text in backend.typing_news(chat_id):
+                self.live.say(text)
 
     def find_shown(self, message_id):
         """(message, bubble) if it's on screen."""
@@ -356,9 +383,9 @@ class MessagesPart:
     def stop_editing(self):
         if not self.editing:
             return
-        self.editing = None
         self.input.setMaxLength(backend.MAX_MESSAGE_LENGTH)
         self.input.setText(self.draft)
+        self.editing = None  # only now, so putting that back doesn't count as typing
         self.show_send_icon()
         self.photo_button.show()
         self.cancel_edit.hide()

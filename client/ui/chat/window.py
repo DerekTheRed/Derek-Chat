@@ -150,6 +150,7 @@ class ChatWindow(SidebarPart, MessagesPart, FilesPart, ReactionsPart, CallsPart,
         self.input.returnPressed.connect(self.send_message)
         self.input.resized.connect(self.input_resized)
         self.input.pasted.connect(self.offer_files)
+        self.input.textChanged.connect(self.typed)
 
         self.photo = QPushButton(objectName="photo")
         self.photo.setFixedSize(36, 36)
@@ -312,9 +313,12 @@ class ChatWindow(SidebarPart, MessagesPart, FilesPart, ReactionsPart, CallsPart,
         self.soon.setSingleShot(True)
         self.soon.setInterval(20)
         self.soon.timeout.connect(self.refresh_soon)
+        self.typing_timer = QTimer(self)  # for people whose app stops saying that they're typing
+        self.typing_timer.timeout.connect(self.show_typing)
         self.live = LiveUpdates(self) if QWebSocket else None
         if self.live:
             self.live.changed.connect(self.soon.start)
+            self.live.typing.connect(self.show_typing)
             # It still looks now and then, for things like who's online
             self.live.connected.connect(lambda on: self.timer.setInterval(10000 if on else 3000))
 
@@ -339,6 +343,7 @@ class ChatWindow(SidebarPart, MessagesPart, FilesPart, ReactionsPart, CallsPart,
         self.start_hint.setVisible(not self.contacts.count())
 
     def open_chat(self, contact):
+        self.tell_typing(None)
         self.to_send.clear()
         self.close_confirm()
         self.viewer.finish()
@@ -389,6 +394,7 @@ class ChatWindow(SidebarPart, MessagesPart, FilesPart, ReactionsPart, CallsPart,
                      for person in backend.GROUPS.get(item.text(), {}).get("people", [])]
             messages = get_messages(item.text())
             visible = [m for m in messages or [] if not m["deleted"]]
+            visible += backend.typing_messages(item.text(), visible)
             if messages is not None and visible != self.shown:
                 self.show_messages(visible)
                 self.check_viewer()

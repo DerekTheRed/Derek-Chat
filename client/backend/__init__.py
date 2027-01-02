@@ -21,6 +21,7 @@ from .settings import (
 )
 from .storage import DATA, extension, safe_name, write_private
 from .times import last_seen_label
+from .typists import heard_typing, typing_messages, typing_news
 from .vault import account_key, key_synced, new_account_key, set_key_synced, unlock_account
 
 

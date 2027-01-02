@@ -74,6 +74,7 @@ class AuthPage(QFrame, ClientPages):
         buttons.setContentsMargins(12, 0, 12, 0)
         buttons.addWidget(gear)
         buttons.addStretch()
+        buttons.addWidget(QLabel("Est. 2026", objectName="muted"))
         panel = QFrame(objectName="panel")
         panel.setFixedWidth(SIDEBAR)
         side = QVBoxLayout(panel)

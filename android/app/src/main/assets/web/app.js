@@ -45,7 +45,7 @@ export const app = {
         creating ? again : null, show, main,
         h("button.link", { text: creating ? "Log in instead" : "Create account instead", onclick: () => this.showLogin(!creating, address.value) }),
         h(".room", {}, error)),
-      h("", {}, line(), h(".bottom", {}, gear))), this.area);
+      h("", {}, line(), h(".bottom", {}, gear, h(".grow"), h(".muted", { text: "Est. 2026" })))), this.area);
     this.startPage = h(".scroll", {}, wide);
     this.area.append(this.startPage);
     document.body.replaceChildren(this.window);
@@ -258,7 +258,7 @@ export const app = {
       // Also covers a connection that never opens or closes, which wouldn't tell us anything
       this.timer = setTimeout(() => this.connect(), this.wait * 1000 + 10000);
       socket.onopen = () => { clearTimeout(this.timer); this.on = true; socket.send(JSON.stringify({ token: this.token })); app.pace(); };
-      socket.onmessage = () => { this.wait = 2; clearTimeout(this.soon); this.soon = setTimeout(() => app.refresh(), 20); };
+      socket.onmessage = ({ data }) => { this.wait = 2; if (chat.heard(data)) return; clearTimeout(this.soon); this.soon = setTimeout(() => app.refresh(), 20); };
       socket.onclose = () => {
         if (socket !== this.socket) return;
         this.on = false;
@@ -268,6 +268,8 @@ export const app = {
         this.wait = Math.min(this.wait * 2, 60);
       };
     },
+
+    say(details) { if (this.on) this.socket.send(JSON.stringify(details)); },
 
     drop() {
       const old = this.socket;

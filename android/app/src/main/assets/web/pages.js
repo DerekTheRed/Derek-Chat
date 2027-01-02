@@ -157,7 +157,7 @@ const PAGES = {
       app.refresh();
     }, app.now.privacy[name])]));
     return page("Privacy", [
-      [card(boxes.read_receipts, boxes.show_online, hint("These work both ways. If you turn off read receipts, you won't see when other people have read your messages. If you hide your online status, you won't see anyone else's.")),
+      [card(boxes.read_receipts, boxes.show_online, hint("These work both ways. If you turn off read receipts, you won't see when other people have read your messages. If you hide your online status, you won't see when anyone else is online or typing, and they won't see when you are.")),
         card(boxes.allow_invites, hint("If this is off, nobody can invite you to a chat or group. You can still invite other people."))],
     ], to("account"), { status });
   },

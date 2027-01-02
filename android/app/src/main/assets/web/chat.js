@@ -13,10 +13,14 @@ import { viewer } from "./viewer.js";
 
 const PAGE = 30;  // messages shown when a chat opens, and added each time you scroll to the top
 const GROUP_SECONDS = 300;  // messages closer together than this share one time, under the last one
+const TYPING_SHOWN = 6000;  // milliseconds until someone stops being shown as typing, unless their app says it again
+const TYPING_AGAIN = 3000;  // how often your own app says it
 const LINES = 5;  // how tall the message box can get
 
 export const chat = {
   now: null,  // what refresh() said about the open chat
+  typing: new Map(),  // "chat/person" -> until when they're shown as typing, and their newest message before it
+  said: { chat: null, at: 0 },  // where you were last said to be typing
   messages: [], count: PAGE, photos: new Map(), states: new Map(), drafts: new Map(),
 
   reset() {
@@ -25,6 +29,8 @@ export const chat = {
     this.photos.clear();  // "chat/message" -> what load() said about it
     this.states.clear();  // the same -> what a file's bubble says while loading
     this.drafts.clear();
+    this.typing.clear();
+    this.said = { chat: null, at: 0 };
     this.toSend = [];
     this.build();
   },
@@ -44,7 +50,7 @@ export const chat = {
     this.replyText = h(".muted.cut.grow");
     this.replyBar = h(".replying", { hidden: true }, this.replyText, iconButton("close", "Cancel reply", () => this.stopReplying()));
     this.input = h("textarea", { placeholder: "Write a message", rows: 1 });
-    this.input.addEventListener("input", () => this.fit());
+    this.input.addEventListener("input", () => { this.fit(); this.sayTyping(!this.editing && this.input.value.trim() ? this.now?.id : null); });
     this.input.addEventListener("keydown", (event) => {  // on a phone's own keyboard, Enter starts a new line
       if (event.key === "Enter" && !event.shiftKey && matchMedia("(pointer: fine)").matches) { event.preventDefault(); this.send(); }
     });
@@ -74,6 +80,7 @@ export const chat = {
   open(id, entry) {
     if (this.now?.id !== id) {
       if (this.now) this.drafts.set(this.now.id, this.editing ? this.draft : this.input.value);
+      this.sayTyping(null);
       this.closePicker();
       this.stopReplying();
       this.stopEditing();
@@ -133,14 +140,58 @@ export const chat = {
 
   // Messages
 
+  /** Takes in what the server said about someone typing. Returns false if it was about something else. */
+  heard(text) {
+    let found;
+    try { found = JSON.parse(text); } catch { return false; }
+    if (typeof found?.chat !== "string" || typeof found.user !== "string") return false;
+    const place = `${found.chat}/${found.user}`;
+    if (found.typing !== true) this.typing.delete(place);
+    else if (app.now?.chats.some((entry) => entry.id === found.chat)) {
+      this.typing.set(place, { ...this.typing.get(place), until: Date.now() + TYPING_SHOWN });
+      setTimeout(() => { if (this.now) this.draw(); }, TYPING_SHOWN + 50);
+    }
+    if (this.now?.id === found.chat) this.draw();
+    return true;
+  },
+
+  /** A message that says "..." for everyone who's typing, to show under the real ones. */
+  typists() {
+    const { id, group, people, info } = this.now, found = [];
+    for (const [place, entry] of this.typing) {
+      const person = place.slice(id.length + 1), member = people.find((p) => p.id === person && p.state === "joined" && !p.you);
+      if (place.startsWith(`${id}/`)) {
+        const newest = [...this.messages].reverse().find((m) => m.sender_id === person)?.id ?? null;
+        entry.after ??= { newest };
+        if (entry.after.newest !== newest) entry.until = 0;  // this is what they were typing
+      }
+      if (entry.until <= Date.now()) this.typing.delete(place);
+      else if (place.startsWith(`${id}/`) && (group ? member : person === info.person))
+        found.push({ id: `typing ${person}`, typing: true, locked: false, sender_id: person, mine: false, text: "...", sender: group ? member.name : null,
+          event: false, reply_to: null, reactions: [], at: "", edited: false, time: "\u00a0", image: null, file: null });  // a blank time, so it's as tall as other messages
+    }
+    return found;
+  },
+
+  /** Tells the server which chat you're typing in, or null for none. Hiding your online status hides this too. */
+  sayTyping(id) {
+    const before = this.said;
+    if (!app.now?.privacy.show_online) id = null;
+    if (before.chat && before.chat !== id) app.live.say({ chat: before.chat, typing: false });
+    if (id && (id !== before.chat || Date.now() - before.at >= TYPING_AGAIN)) {
+      app.live.say({ chat: id, typing: true });
+      this.said = { chat: id, at: Date.now() };
+    } else if (!id) this.said = { chat: null, at: 0 };
+  },
+
   draw() {
-    const from = Math.max(0, this.messages.length - this.count), shown = this.messages.slice(from), drawn = new Map();
+    const from = Math.max(0, this.messages.length - this.count), shown = [...this.messages.slice(from), ...this.typists()], drawn = new Map();
     const byId = new Map(this.messages.map((m) => [m.id, m]));
     const newest = [...this.messages].reverse().find((m) => m.mine && !m.event)?.id;
     let inRow = false;
     shown.forEach((message, i) => {
       const after = shown[i + 1];
-      const run = !!after && after.mine === message.mine && after.sender === message.sender && after.event === message.event &&
+      const run = !!after && after.mine === message.mine && after.sender === message.sender && after.event === message.event && after.typing === message.typing &&
         (Date.parse(after.at) - Date.parse(message.at)) / 1000 < GROUP_SECONDS;
       const look = {
         message, time: message.event || run && !message.edited ? null : message.time + (message.edited ? " · edited" : "") + (message.id === newest && this.now.receipt ? ` · ${this.now.receipt}` : ""),
@@ -192,7 +243,7 @@ export const chat = {
     if (time !== null) made.append(h(".time", { text: time }));
     if (version) made.querySelector(".face").style.gridRow = [...made.children].filter((part) => !part.classList.contains("face")).indexOf(bubble) + 1;
     made.bubble = bubble;
-    if (!message.event) {
+    if (!message.event && !message.typing) {
       onHold(bubble, (x, y) => this.openMenu(message, x, y));
       let last = 0;
       bubble.addEventListener("click", () => {
@@ -419,6 +470,7 @@ export const chat = {
         this.say(error);
         if (!error && this.now?.id === id) {
           this.stopReplying();
+          this.sayTyping(null);
           this.input.value = this.input.value.startsWith(before) ? this.input.value.slice(before.length) : "";  // you might have typed more since
           this.bottom = true;
           this.fit();

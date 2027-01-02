@@ -102,7 +102,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px;
   .login .side { justify-content: space-between; }
   .login .form { margin: auto; }
 }
-canvas.video { display: block; width: 100%; height: 100%; }
+canvas.video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: bottom; }  /* never squished, even for a moment */
 
 /* the list of chats */
 .chats { flex: 1; min-height: 0; overflow-y: auto; }

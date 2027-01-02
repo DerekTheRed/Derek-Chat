@@ -1,5 +1,5 @@
 """What the app knows right now. Everything here is filled in by logging in and syncing, and forgotten when you log out."""
-VERSION = "2.6.2"  # shown in client settings. Raise it whenever you change the app
+VERSION = "2.7.0"  # shown in client settings. Raise it whenever you change the app
 # Filled in by login() and sync()
 TOKEN = None
 MY_ID = None
@@ -44,6 +44,7 @@ FILE_DAYS = 0  # how long the server keeps files, or 0 for forever
 LIMITS = {}  # the server's other settings, like "stream_fps"
 PRIVACY = {"read_receipts": True, "show_online": True, "allow_invites": True}  # your settings, kept on the server
 LAST_ACTIVE = {}  # chat name -> when their app last checked in (UTC), or None
+TYPING = {}  # (chat ID, user ID) -> when they stop being shown as typing, see typists.py
 AWAY = False  # True while the window is closed to the tray, so you don't show as online
 KEYS_CHECKED = False  # whether keys for deleted chats have been cleared out
 CLIENT = {"notifications": True, "message_text": True, "sound": True, "background": True,

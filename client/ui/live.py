@@ -10,6 +10,7 @@ from ui.multimedia import QWebSocket
 class LiveUpdates(QObject):
     """Hears from the server as soon as something changes, instead of having to keep asking."""
     changed = Signal()
+    typing = Signal()  # someone started or stopped
     connected = Signal(bool)
 
     def __init__(self, parent):
@@ -42,9 +43,13 @@ class LiveUpdates(QObject):
         self.on = True
         self.connected.emit(True)
 
-    def heard(self, _):
+    def heard(self, text):
         self.wait = 2
-        self.changed.emit()
+        (self.typing if backend.heard_typing(text) else self.changed).emit()
+
+    def say(self, text):
+        if self.on:
+            self.socket.sendTextMessage(text)
 
     def lost(self):
         if self.on:

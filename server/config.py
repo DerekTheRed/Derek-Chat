@@ -34,7 +34,7 @@ DATABASE = ROOT / "data" / "server.db"
 FIREBASE_FILE = ROOT / "firebase.json"
 
 # Printed when the server starts, and shown in the app's server info. Raise it whenever you change the server
-VERSION = "2.4.1"
+VERSION = "2.5.0"
 # What the app and the server have to agree on. Raise both if the other one has to be updated too
 PROTOCOL = 4
 # Raise this, and the app's, if a change means that chats from before it can't be opened anymore

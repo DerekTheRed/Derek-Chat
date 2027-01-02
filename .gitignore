@@ -1,27 +1,27 @@
 # Your keys, accounts and the server's database. These must never be uploaded
 data/
+*.db
+*.db-*
+*.log
+*.jks
+.env
+keys.json
 firebase.json
 google-services.json
+*firebase-adminsdk*.json
+
+# Builds the app on GitHub, which can't work without signing.jks
+/.github/
 
 # Things that get made again
 __pycache__/
+venv/
+.venv/
+*.zip
+*.apk
 /android/.gradle/
 /android/.idea/
 /android/build/
 /android/app/build/
 /android/app/shared/
 /android/local.properties
-/android/DerekChat.apk
-
-*.jks
-*.db
-*.db-*
-*.log
-.env
-keys.json
-*firebase-adminsdk*.json
-/.github/
-venv/
-.venv/
-*.zip
-*.apk

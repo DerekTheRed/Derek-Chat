@@ -1,5 +1,13 @@
 // The animation from the login page. It's the frames in assets/rotation_ascii, drawn as text.
 let frames = null;
+// How big the window is without the keyboard. The animation stays that size, and the keyboard pushes it up
+const room = { width: innerWidth, height: innerHeight, last: innerHeight };
+addEventListener("resize", () => {
+  const writing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
+  // Anything that isn't the keyboard, like turning the phone, really is a new size
+  if (room.width !== innerWidth || innerHeight > room.height - 120 || innerHeight < room.last && !writing) Object.assign(room, { width: innerWidth, height: innerHeight });
+  room.last = innerHeight;
+});
 
 async function load() {
   try {
@@ -33,7 +41,7 @@ export function asciiVideo() {
   function draw() {
     if (!canvas.isConnected) { if (++lost > 120) return; } else lost = 0;  // it was put away
     requestAnimationFrame(draw);
-    const width = canvas.clientWidth, height = canvas.clientHeight;
+    const width = canvas.clientWidth, height = canvas.clientHeight, covered = room.height - innerHeight;
     if (!frames || width < 40 || height < 40) return;
     // Going by the clock keeps the speed right
     const number = Math.floor(performance.now() / 1000 * frames.fps) % frames.names.length, ratio = devicePixelRatio;
@@ -54,9 +62,9 @@ export function asciiVideo() {
     pen.font = '13px "JetBrains Mono", monospace';
     const size = pen.measureText("M"), cellWidth = size.width, above = size.fontBoundingBoxAscent;
     const cellHeight = Math.round(above + size.fontBoundingBoxDescent);
-    const scale = Math.min(1, width / (frames.cols * cellWidth), height / (frames.rows * cellHeight));
+    const scale = Math.min(1, width / (frames.cols * cellWidth), (height + covered) / (frames.rows * cellHeight));
     pen.setTransform(scale * ratio, 0, 0, scale * ratio, Math.round((width - frames.cols * cellWidth * scale) / 2) * ratio,
-      Math.round((height - frames.rows * cellHeight * scale) / 2) * ratio);
+      (Math.round((height + covered - frames.rows * cellHeight * scale) / 2) - covered) * ratio);
     for (const [row, column, color, text] of frame) { pen.fillStyle = color; pen.fillText(text, column * cellWidth, row * cellHeight + Math.round(above)); }
   }
 

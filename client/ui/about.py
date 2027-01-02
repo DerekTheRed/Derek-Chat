@@ -5,7 +5,7 @@ SECTIONS = {
         "Your username, profile photo, privacy settings and the names of your devices",
         "Who you chat with, who's in your groups and who you've blocked",
         "When you send, edit, delete, read or react to something, and about how big it is",
-        "When you're online, and your IP address",
+        "When you're online or typing, and your IP address",
         "Who is in a call, for how long, who shares a screen, and in group calls who is talking",
     ],
     "What it can't see": [
@@ -19,7 +19,7 @@ SECTIONS = {
         "Pretend to be someone when you start a chat, or when someone joins a group, and read everything after that. "
         "Comparing safety numbers shows if it did.",
         "Hide, delay or delete messages, and stop calls from working",
-        "Lie about names, profile photos, who's online, what's been read, and who joined or left",
+        "Lie about names, profile photos, who's online or typing, what's been read, and who joined or left",
         "Ignore your blocks and privacy settings",
         "Keep what you've deleted, and a record of who talks to whom and when",
         "Try to guess your password, which works if it's a weak one. Your messages would still be locked.",

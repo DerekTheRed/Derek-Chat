@@ -15,7 +15,7 @@ from dependencies import current_user, to_text
 from models.accounts import get_last_active, get_username, set_last_active
 from models.avatars import get_avatar_version
 from models.blocks import get_blocked, has_blocked
-from models.chats import get_chat, get_progress, get_reaction_count, get_user_chats, save_progress
+from models.chats import get_chat, get_chat_members, get_progress, get_reaction_count, get_user_chats, save_progress
 from models.groups import get_group, get_group_invites, get_group_picture_version, get_log_length, get_people
 from models.messages import summarize, summarize_reactions
 from models.privacy import get_privacy
@@ -23,6 +23,7 @@ from models.sessions import get_token_user
 from models.vault import get_vault_state
 from services import live, push
 from services.calls import call_entry, MAX_SHARES, MAX_SPEAKERS
+from services.limits import allow
 
 router = APIRouter()
 
@@ -135,6 +136,28 @@ def heartbeat(user_id: str = Depends(current_user)):
     return {"ok": True}
 
 
+def heard_typing(user_id, text):
+    """Someone's app said that they started or stopped typing. Passes it on to who may know, which are the same people
+    who can see when they're online, and everyone else in a group."""
+    if not allow("typing", user_id, 40, 20):
+        return
+    try:
+        found = json.loads(text)
+        chat_id, on = found["chat"], found["typing"]
+    except (ValueError, KeyError, TypeError):
+        return
+    if not isinstance(chat_id, str) or not isinstance(on, bool):
+        return
+    with reading():
+        members = get_chat_members(chat_id)
+        if user_id not in members or not get_privacy(user_id)["show_online"] or get_chat(chat_id)[3] is not None:
+            return  # the last one is an invite that hasn't been accepted
+        group = get_group(chat_id)
+        people = [other for other in members if other != user_id and get_privacy(other)["show_online"]
+                  and (group or not (has_blocked(user_id, other) or has_blocked(other, user_id)))]
+    live.tell_typing(people, chat_id, user_id, on)
+
+
 @router.websocket("/live")
 async def live_updates(socket: WebSocket):
     await socket.accept()
@@ -149,4 +172,5 @@ async def live_updates(socket: WebSocket):
         except RuntimeError:
             pass
         return
-    await live.watch(socket, user_id, lambda: get_token_user(token) == user_id)
+    await live.watch(socket, user_id, lambda: get_token_user(token) == user_id,
+                     lambda text: heard_typing(user_id, text))

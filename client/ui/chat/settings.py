@@ -71,7 +71,8 @@ class SettingsPart:
         return build_page("Privacy", [
             [card(self.privacy_boxes["read_receipts"], self.privacy_boxes["show_online"],
                   hint("These work both ways. If you turn off read receipts, you won't see when other people have "
-                       "read your messages. If you hide your online status, you won't see anyone else's."))],
+                       "read your messages. If you hide your online status, you won't see when anyone else is online "
+                       "or typing, and they won't see when you are."))],
             [card(self.privacy_boxes["allow_invites"],
                   hint("If this is off, nobody can invite you to a chat or group. You can still invite other people."))],
         ], self.open_account, self.privacy_status)

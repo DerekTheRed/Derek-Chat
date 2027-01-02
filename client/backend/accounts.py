@@ -87,7 +87,7 @@ def logout():
     storage.save_keys({"token": None})  # chat keys stay
     state.TOKEN = state.MY_ID = state.USERNAME = None
     for data in (state.CHAT_IDS, state.MEMBERS, state.STATUS, state.ACTIVITY, state.KEYS, state.AVATARS, state.UNREAD, state.CHANGES, state.COUNTS, state.LOADED, state.LAST_ACTIVE, state.READ_SENT,
-                 state.CALLS, state.GROUPS, state.RINGS, state.LOGS, state.HIDDEN, state.MESSAGE_IDS, groups.settled, groups.asked_for_key, state.NAMES, state.GROUP_PICTURES, state.GROUP_NUMBERS, state.VAULT, state.VAULT_OFF, state.VAULT_TRIED):
+                 state.CALLS, state.TYPING, state.GROUPS, state.RINGS, state.LOGS, state.HIDDEN, state.MESSAGE_IDS, groups.settled, groups.asked_for_key, state.NAMES, state.GROUP_PICTURES, state.GROUP_NUMBERS, state.VAULT, state.VAULT_OFF, state.VAULT_TRIED):
         data.clear()
     state.PRIVACY.update(read_receipts=True, show_online=True, allow_invites=True)  # the next account has its own
 
